@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Programme Map granularity</title>
+<style>
+:root { --bg: #f6f7f8; --surface: #ffffff; --line: #d9dde2; --fg: #14171a; --fg-2: #4a5159; --accent: #2a78d6;
+         --f-body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111315; --surface: #1a1d20; --line: #343a40; --fg: #e8eaed; --fg-2: #aab1b9; --accent: #6aa5ea; color-scheme: dark; } }
+:root[data-theme="dark"] { --bg: #111315; --surface: #1a1d20; --line: #343a40; --fg: #e8eaed; --fg-2: #aab1b9; --accent: #6aa5ea; color-scheme: dark; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font-family: var(--f-body); }
+body { display: flex; flex-direction: column; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--surface); }
+h1 { font-size: 16px; margin: 0; font-weight: 600; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: var(--surface); color: var(--fg-2); font: inherit; font-size: 14px; padding: 6px 14px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+#desc { font-size: 13px; color: var(--fg-2); }
+details { font-size: 13px; color: var(--fg-2); margin-left: auto; }
+details ul { margin: 6px 0 0; padding-left: 18px; }
+iframe { flex: 1; width: 100%; border: 0; background: var(--bg); }
+</style>
+</head>
+<body>
+<header>
+  <h1>T-cell Programme Map</h1>
+  <div class="seg" role="group" aria-label="Number of programmes (K)">
+    <button type="button" data-k="15" data-src="K15/programme_map_offline.html" title="6 of 15 programmes reproduced in both study halves (40%), median half-to-half match r 0.58">K = 15</button>
+    <button type="button" data-k="20" data-src="K20/programme_map_offline.html" title="12 of 20 programmes reproduced in both study halves (60%), median half-to-half match r 0.61">K = 20</button>
+    <button type="button" data-k="25" data-src="programme_map_offline.html" title="13 of 25 programmes reproduced in both study halves (52%), median half-to-half match r 0.59" aria-pressed="true">K = 25</button>
+  </div>
+  <span id="desc"></span>
+  <details><summary>How K was chosen</summary>
+    <ul>
+    <li><b>K = 15</b>: 6 of 15 programmes reproduced in both study halves (40%), median half-to-half match r 0.58</li>
+    <li><b>K = 20</b>: 12 of 20 programmes reproduced in both study halves (60%), median half-to-half match r 0.61</li>
+    <li><b>K = 25</b>: 13 of 25 programmes reproduced in both study halves (52%), median half-to-half match r 0.59</li>
+    </ul>
+    <p>The same consensus NMF solutions, finalised at different K. The auto rule takes the largest K at which at least half of
+    the programmes are found again in both study halves; the other values are shown for comparison. Every map is a
+    complete, independent run from kselect onwards, so programme IDs are not shared between the K values.</p>
+  </details>
+</header>
+<iframe id="map" src="programme_map_offline.html" title="Programme Map"></iframe>
+<script>
+(function () {
+  const buttons = Array.from(document.querySelectorAll(".seg button")), frame = document.getElementById("map"), desc = document.getElementById("desc");
+  function show(b) {
+    buttons.forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+    if (frame.getAttribute("src") !== b.dataset.src) frame.src = b.dataset.src;
+    desc.textContent = b.title;
+    try { localStorage.setItem("programme_map_k", b.dataset.k); } catch (e) {}
+    if (location.hash !== "#k=" + b.dataset.k) history.replaceState(null, "", "#k=" + b.dataset.k);
+  }
+  buttons.forEach(b => b.addEventListener("click", () => show(b)));
+  let k = (location.hash.match(/k=(\d+)/) || [])[1];
+  if (!k) { try { k = localStorage.getItem("programme_map_k"); } catch (e) {} }
+  show(buttons.find(b => b.dataset.k === k) || buttons.find(b => b.getAttribute("aria-pressed") === "true"));
+})();
+</script>
+</body>
+</html>
