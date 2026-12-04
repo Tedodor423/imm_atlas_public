@@ -1,5 +1,15 @@
 [
   {
+    "slug": "programme_atlas",
+    "run": "",
+    "kind": "pages",
+    "title": "programme atlas \u2014 T-cell Programme Map (K = 15 / 20 / 25) and programme sources, run full_atlas_v1c",
+    "timestamp": "2026-12-02 00:00:00",
+    "summary": "consensus NMF on the CD4+CD8 atlas \u00b7 1.82 M cells \u00b7 48 studies \u00b7 standalone HTML pages",
+    "url": "programme_atlas/",
+    "pdf_url": null
+  },
+  {
     "slug": "atlas_full",
     "run": "20261118_091655_243127",
     "title": "atlas_full \u2014 cd4+8 scanorama",

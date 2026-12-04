@@ -130,7 +130,7 @@ main { margin: 0 auto; max-width: 900px; padding: 20px 18px 60px; }
 
 <main><div id="reports" class="recent-list"></div></main>
 <script>
-const REPORTS = [{"slug": "atlas_full", "run": "20261118_091655_243127", "title": "atlas_full \u2014 cd4+8 scanorama", "timestamp": "2026-11-18 09:16:55", "n_figures": 649, "n_datasets": 30, "pdf_url": null}, {"slug": "atlas_full", "run": "20261118_064513_799838", "title": "atlas_full \u2014 cd4+8 scVI", "timestamp": "2026-11-18 06:45:13", "n_figures": 685, "n_datasets": 30, "pdf_url": null}];
+const REPORTS = [{"slug": "programme_atlas", "run": "", "kind": "pages", "title": "programme atlas \u2014 T-cell Programme Map (K = 15 / 20 / 25) and programme sources, run full_atlas_v1c", "timestamp": "2026-12-02 00:00:00", "summary": "consensus NMF on the CD4+CD8 atlas \u00b7 1.82 M cells \u00b7 48 studies \u00b7 standalone HTML pages", "url": "programme_atlas/", "pdf_url": null}, {"slug": "atlas_full", "run": "20261118_091655_243127", "title": "atlas_full \u2014 cd4+8 scanorama", "timestamp": "2026-11-18 09:16:55", "n_figures": 649, "n_datasets": 30, "pdf_url": null}, {"slug": "atlas_full", "run": "20261118_064513_799838", "title": "atlas_full \u2014 cd4+8 scVI", "timestamp": "2026-11-18 06:45:13", "n_figures": 685, "n_datasets": 30, "pdf_url": null}];
 const esc = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 const themeButton = document.getElementById("themeButton");
@@ -149,10 +149,10 @@ themeButton.addEventListener("click", () => {
 });
 
 document.getElementById("reports").innerHTML = REPORTS.map(r =>
-  `<a class="recent" href="reports/${encodeURIComponent(r.slug)}/${r.run ? encodeURIComponent(r.run) + "/" : ""}">
-     <span class="recent-kind">report</span>
+  `<a class="recent" href="${r.url || `reports/${encodeURIComponent(r.slug)}/${r.run ? encodeURIComponent(r.run) + "/" : ""}`}">
+     <span class="recent-kind">${esc(r.kind || "report")}</span>
      <span class="recent-main">${esc(r.title)}</span>
-     <span class="recent-sub">${esc(r.timestamp)} &middot; ${r.n_figures} figures &middot; ${r.n_datasets} interactive dataset(s)</span>
+     <span class="recent-sub">${esc(r.timestamp)} &middot; ${r.summary ? esc(r.summary) : `${r.n_figures} figures &middot; ${r.n_datasets} interactive dataset(s)`}</span>
    </a>`).join("") || '<div class="empty-state">No reports published yet.</div>';
 </script>
 </body>
