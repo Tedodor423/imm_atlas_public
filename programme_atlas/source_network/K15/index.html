@@ -1,0 +1,276 @@
+<title>Programme Sources</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: controls row, then a two-column workspace: bipartite network (programmes left, studies right) + detail panel */
+:root {
+  --bg: #f6f7f5; --surface: #ffffff; --ink: #16191a; --ink2: #4c5354; --muted: #808886; --line: #dfe3e0; --faint: #eceeec;
+  --accent: #1f6f8b;
+  --g-naive: #2a6fc9; --g-cytotoxic: #d9622b; --g-helper: #16966a; --g-activation: #c9497f; --g-cycling: #b98400; --g-technical: #9a9f9c;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121516; --surface: #1a1e1f; --ink: #e8ecea; --ink2: #b3bbb8; --muted: #7f8885; --line: #2d3334; --faint: #222728;
+  --accent: #5fb3cf;
+  --g-naive: #6aa2ec; --g-cytotoxic: #f08a58; --g-helper: #3fc492; --g-activation: #e47aa7; --g-cycling: #e0ab2e; --g-technical: #8b918e;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121516; --surface: #1a1e1f; --ink: #e8ecea; --ink2: #b3bbb8; --muted: #7f8885; --line: #2d3334; --faint: #222728;
+  --accent: #5fb3cf;
+  --g-naive: #6aa2ec; --g-cytotoxic: #f08a58; --g-helper: #3fc492; --g-activation: #e47aa7; --g-cycling: #e0ab2e; --g-technical: #8b918e;
+  color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 40px }
+.wrap { max-width: 1320px; margin: 0 auto; display: grid; gap: 20px }
+header h1 { font-size: 26px; font-weight: 600; margin: 0 0 4px; letter-spacing: -0.01em; text-wrap: balance }
+header p { margin: 0; color: var(--ink2); max-width: 72ch }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; font-size: 14px; color: var(--ink2) }
+.controls label { display: inline-flex; gap: 8px; align-items: center; cursor: pointer }
+select, input[type=checkbox] { accent-color: var(--accent); font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px }
+button.reset { font: inherit; font-size: 13px; color: var(--accent); background: none; border: 1px solid var(--line); border-radius: 6px; padding: 3px 10px; cursor: pointer }
+button.reset:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.work { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start }
+@media (max-width: 980px) { .work { grid-template-columns: minmax(0, 1fr) } }
+.netbox { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; min-width: 0 }
+svg { display: block; width: 100%; min-width: 640px; height: auto }
+svg text { font-family: var(--sans); fill: var(--ink) }
+.mid { font-family: var(--mono); font-size: 12px; fill: var(--ink2) }
+.plabel { font-size: 13px; cursor: pointer }
+.slabel { font-size: 12px; cursor: pointer; fill: var(--ink2) }
+.ghead { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; fill: var(--muted); font-weight: 600 }
+.node { cursor: pointer }
+.edge { fill: none; stroke-linecap: round; transition: opacity .15s }
+.dim { opacity: 0.08 !important }
+.hl text { font-weight: 600 }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px 18px 20px; display: grid; gap: 14px; min-width: 0; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px) }
+@media (max-width: 980px) { .panel { position: static } }
+.panel h2 { font-size: 18px; margin: 0; font-weight: 600; text-wrap: balance }
+.eyebrow { font-family: var(--mono); font-size: 12px; color: var(--muted); letter-spacing: 0.04em }
+.chips { display: flex; flex-wrap: wrap; gap: 6px }
+.chip { font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; color: var(--ink2) }
+.chip.warn { border-color: var(--g-cycling); color: var(--ink) }
+.chip.vitro { border-style: dashed; border-color: var(--ink2); color: var(--ink) }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px }
+.stat { background: var(--faint); border-radius: 8px; padding: 8px 10px }
+.stat b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; font-weight: 600 }
+.stat span { font-size: 12px; color: var(--muted) }
+.genes { font-family: var(--mono); font-size: 12px; color: var(--ink2) }
+.list { display: grid; gap: 4px; font-size: 13px }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) 92px 52px; gap: 8px; align-items: center; padding: 3px 4px; border-radius: 5px; cursor: pointer }
+.row:hover { background: var(--faint) }
+.row .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.bar { height: 8px; background: var(--faint); border-radius: 4px; overflow: hidden }
+.bar i { display: block; height: 100%; border-radius: 4px }
+.num { font-variant-numeric: tabular-nums; text-align: right; color: var(--ink2); font-size: 12px }
+.listhead { display: grid; grid-template-columns: minmax(0, 1fr) 92px 52px; gap: 8px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; padding: 0 4px }
+.listhead span:last-child { text-align: right }
+.note { font-size: 13px; color: var(--ink2); max-width: 90ch; display: grid; gap: 6px }
+.note b { color: var(--ink) }
+#tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--bg); font-size: 12px; padding: 5px 8px; border-radius: 6px; max-width: 280px; z-index: 5 }
+@media (prefers-reduced-motion: reduce) { .edge { transition: none } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Programme sources</h1>
+    <p id="intro">Which studies each programme's activity comes from. Line width is the share of the programme's total usage contributed by a study; strong lines are studies that contribute at least twice what their size predicts.</p>
+  </header>
+
+  <div class="controls" role="group" aria-label="Network filters">
+    <label for="minShare">Show links above
+      <select id="minShare">
+        <option value="0.01">1% of usage</option>
+        <option value="0.02">2% of usage</option>
+        <option value="0.03" selected>3% of usage</option>
+        <option value="0.05">5% of usage</option>
+        <option value="0.1">10% of usage</option>
+      </select></label>
+    <label for="enrOnly"><input type="checkbox" id="enrOnly"> Only over-represented studies (≥ 2×)</label>
+    <label for="hideTech"><input type="checkbox" id="hideTech"> Hide technical programmes</label>
+    <button class="reset" id="reset" type="button">Clear selection</button>
+  </div>
+
+  <div class="work">
+    <div class="netbox"><svg id="net" role="img" aria-label="Bipartite network linking programmes to source studies"></svg></div>
+    <aside class="panel" id="panel" aria-live="polite"></aside>
+  </div>
+
+  <div class="note">
+    <div><b>Share</b>: a programme's normalised usage summed over one study's cells, as a fraction of its usage across all cells. <b>Over-representation</b>: share divided by the study's fraction of all cells (1× = what study size alone predicts). <b>Breadth</b>: effective number of studies, the exponential of the Shannon entropy of the shares; low breadth means a programme rests on few studies.</div>
+    <div id="caveat"></div>
+  </div>
+</div>
+<div id="tip" hidden></div>
+
+<script>
+const DATA = {"modules":[{"id":"M001","label":"CD4-Naive","group":"naive","status":"flagged","breadth":18.7,"n50":4,"top_study":"COMBAT2022","top_share":0.174,"r_a":0.8,"r_b":-0.12,"in_vitro":false,"in_vitro_share":0.018,"genes":["EEF1A1","SELL","NOSIP","FAU","RACK1","TCF7"]},{"id":"M002","label":"Translation","group":"technical","status":"flagged","breadth":20.5,"n50":5,"top_study":"SCGT00","top_share":0.164,"r_a":0.67,"r_b":0.97,"in_vitro":false,"in_vitro_share":0.02,"genes":["MALAT1","EIF1","TPT1","FAM133B","SNHG8","EEF1G"]},{"id":"M003","label":"Cytotoxic","group":"cytotoxic","status":"reproducible","breadth":23.7,"n50":6,"top_study":"COMBAT2022","top_share":0.123,"r_a":0.93,"r_b":0.92,"in_vitro":false,"in_vitro_share":0.058,"genes":["NKG7","GZMH","FGFBP2","CST7","CTSW","PLEK"]},{"id":"M004","label":"Th22","group":"helper","status":"flagged","breadth":18.1,"n50":4,"top_study":"cart","top_share":0.297,"r_a":0.18,"r_b":0.92,"in_vitro":true,"in_vitro_share":0.315,"genes":["LGALS1","S100A6","S1PR4","SLFN5","S100A11","CD52"]},{"id":"M005","label":"MAIT","group":"cytotoxic","status":"flagged","breadth":23.1,"n50":6,"top_study":"Luoma2020","top_share":0.149,"r_a":0.41,"r_b":0.85,"in_vitro":false,"in_vitro_share":0.06,"genes":["KLRB1","CD69","CD40LG","NFKBIA","CITED2","PTGER4"]},{"id":"M006","label":"IEG2","group":"activation","status":"reproducible","breadth":26.6,"n50":9,"top_study":"GSE156728","top_share":0.151,"r_a":0.94,"r_b":0.94,"in_vitro":false,"in_vitro_share":0.008,"genes":["CREM","FTH1","SRGN","FAM177A1","SARAF","EZR"]},{"id":"M007","label":"NKT","group":"activation","status":"reproducible","breadth":24.7,"n50":7,"top_study":"Luoma2020","top_share":0.165,"r_a":0.79,"r_b":0.92,"in_vitro":false,"in_vitro_share":0.063,"genes":["CD7","KIR2DL4","CCL5","CD8A","ITGAE","CD160"]},{"id":"M008","label":"OX40/EBI3","group":"activation","status":"reproducible","breadth":25.1,"n50":7,"top_study":"GSE156728","top_share":0.135,"r_a":0.93,"r_b":0.95,"in_vitro":false,"in_vitro_share":0.063,"genes":["FOXP3","TNFRSF18","BATF","CTLA4","TNFRSF4","TIGIT"]},{"id":"M009","label":"Poor-Quality","group":"technical","status":"flagged","breadth":29.3,"n50":9,"top_study":"Agne_developmental","top_share":0.114,"r_a":0.13,"r_b":0.93,"in_vitro":false,"in_vitro_share":0.049,"genes":["RORA","MBNL1","ANKRD28","RORA-AS1","AHR","CBLB"]},{"id":"M010","label":"NME1/FABP5","group":"activation","status":"flagged","breadth":13.6,"n50":3,"top_study":"cart","top_share":0.414,"r_a":0.14,"r_b":1.0,"in_vitro":true,"in_vitro_share":0.451,"genes":["GZMB","IL2RA","IL13","BATF3","NME1","ENO1"]},{"id":"M011","label":"Mito","group":"activation","status":"flagged","breadth":22.8,"n50":6,"top_study":"ucl-sanger-covid_pbmc","top_share":0.165,"r_a":0.02,"r_b":1.0,"in_vitro":false,"in_vitro_share":0.037,"genes":["BACH2","ZEB1","GPCPD1","ZHX2","CAMK4","SMCHD1"]},{"id":"M012","label":"Heatshock","group":"technical","status":"reproducible","breadth":23.5,"n50":6,"top_study":"ucl-sanger-covid_pbmc","top_share":0.111,"r_a":0.86,"r_b":0.98,"in_vitro":false,"in_vitro_share":0.009,"genes":["HSP90AA1","DNAJA1","HSPE1","HSPH1","HSPA8","HSPD1"]},{"id":"M013","label":"ISG","group":"activation","status":"flagged","breadth":20.3,"n50":5,"top_study":"COMBAT2022","top_share":0.214,"r_a":0.98,"r_b":0.51,"in_vitro":false,"in_vitro_share":0.034,"genes":["MX1","ISG15","IFI6","IFIT1","IFI44L","OAS1"]},{"id":"M014","label":"CellCycle-S","group":"cycling","status":"flagged","breadth":20.4,"n50":5,"top_study":"cart","top_share":0.15,"r_a":0.3,"r_b":0.97,"in_vitro":true,"in_vitro_share":0.252,"genes":["TYMS","TK1","PCLAF","CLSPN","GINS2","STMN1"]},{"id":"M015","label":"CellCycle-G2M","group":"cycling","status":"flagged","breadth":14.2,"n50":3,"top_study":"cart","top_share":0.348,"r_a":0.85,"r_b":0.98,"in_vitro":true,"in_vitro_share":0.455,"genes":["UBE2C","TOP2A","ASPM","CENPF","DLGAP5","MKI67"]}],"studies":[{"id":"10x_PBMC_5pv2","n_cells":4824,"n_donors":1,"group":"blood","native":1.0,"tissue":"PBMC","disease":"H","frac":0.0027},{"id":"Agne_CD","n_cells":3466,"n_donors":16,"group":"tissue","native":1.0,"tissue":"small_intestine","disease":"CrD, H","frac":0.0019},{"id":"Agne_Celiac_ds1","n_cells":4268,"n_donors":5,"group":"tissue","native":1.0,"tissue":"duodenum","disease":"CeD, H","frac":0.0023},{"id":"Agne_Celiac_ds2","n_cells":9715,"n_donors":8,"group":"tissue","native":1.0,"tissue":"duodenum","disease":"CeD, H","frac":0.0053},{"id":"Agne_UC_CD8","n_cells":12448,"n_donors":10,"group":"tissue","native":1.0,"tissue":"colon","disease":"UC, H","frac":0.0068},{"id":"Agne_developmental","n_cells":14366,"n_donors":49,"group":"tissue","native":1.0,"tissue":"small_intestine, colon","disease":"H","frac":0.0079},{"id":"Agne_polyp","n_cells":6059,"n_donors":3,"group":"tissue","native":1.0,"tissue":"colon","disease":"pcancer, H","frac":0.0033},{"id":"CD_merad","n_cells":22672,"n_donors":11,"group":"tissue","native":1.0,"tissue":"small_intestine","disease":"CrD","frac":0.0125},{"id":"COMBAT2022","n_cells":171226,"n_donors":121,"group":"blood","native":1.0,"tissue":"PBMC","disease":"COVID, sepsis, H, flu","frac":0.0941},{"id":"GSE121636","n_cells":10071,"n_donors":3,"group":"tumour","native":1.0,"tissue":"kidney, PBMC","disease":"ccRCC","frac":0.0055},{"id":"GSE123813_bcc","n_cells":20494,"n_donors":11,"group":"tumour","native":1.0,"tissue":"skin","disease":"BCC","frac":0.0113},{"id":"GSE123813_scc","n_cells":15811,"n_donors":4,"group":"tumour","native":1.0,"tissue":"skin","disease":"SCC","frac":0.0087},{"id":"GSE145370","n_cells":44496,"n_donors":7,"group":"tumour","native":1.0,"tissue":"esophagus","disease":"ESCC","frac":0.0244},{"id":"GSE156728","n_cells":80872,"n_donors":27,"group":"tumour","native":1.0,"tissue":"kidney, esophagus, bone_marrow","disease":"RC, ESCA, MM, PACA","frac":0.0444},{"id":"GSE162097","n_cells":23270,"n_donors":12,"group":"blood","native":1.0,"tissue":"PBMC, thoracic duct lymph","disease":"H, HIV","frac":0.0128},{"id":"GSE166796","n_cells":11006,"n_donors":12,"group":"tissue","native":1.0,"tissue":"skin, PBMC","disease":"Lyme Disease, H","frac":0.006},{"id":"GSE182536","n_cells":16186,"n_donors":4,"group":"blood","native":1.0,"tissue":"PBMC","disease":"unknown","frac":0.0089},{"id":"GSE185344","n_cells":14079,"n_donors":7,"group":"tumour","native":1.0,"tissue":"prostate","disease":"PC","frac":0.0077},{"id":"GSE198339","n_cells":5822,"n_donors":8,"group":"blood","native":1.0,"tissue":"PBMC","disease":"HIV","frac":0.0032},{"id":"GSE205589","n_cells":29436,"n_donors":6,"group":"blood","native":1.0,"tissue":"PBMC, breast","disease":"BC, OC","frac":0.0162},{"id":"GSE211644","n_cells":44347,"n_donors":33,"group":"invitro","native":0.3,"tissue":"pancreas","disease":"PCC","frac":0.0244},{"id":"GSE212217","n_cells":59037,"n_donors":22,"group":"blood","native":1.0,"tissue":"PBMC","disease":"EC","frac":0.0324},{"id":"GSE212797","n_cells":6210,"n_donors":5,"group":"tumour","native":1.0,"tissue":"mouth/throat, lymph_node","disease":"HNSCC","frac":0.0034},{"id":"GSE213902","n_cells":3083,"n_donors":1,"group":"blood","native":1.0,"tissue":"PBMC","disease":"NSCLC","frac":0.0017},{"id":"Jiang2020","n_cells":6842,"n_donors":7,"group":"blood","native":1.0,"tissue":"PBMC","disease":"sepsis","frac":0.0038},{"id":"Kim2022","n_cells":40853,"n_donors":8,"group":"blood","native":1.0,"tissue":"PBMC, synovial fluid","disease":"RA","frac":0.0224},{"id":"Lee2022","n_cells":12486,"n_donors":12,"group":"tissue","native":1.0,"tissue":"pancreas","disease":"CP, H","frac":0.0069},{"id":"Luoma2020","n_cells":63836,"n_donors":22,"group":"tissue","native":1.0,"tissue":"colon","disease":"H, Colitis","frac":0.0351},{"id":"Mistry2019","n_cells":5263,"n_donors":3,"group":"blood","native":1.0,"tissue":"PBMC","disease":"SLE","frac":0.0029},{"id":"Perez2022","n_cells":139687,"n_donors":247,"group":"blood","native":1.0,"tissue":"PBMC","disease":"SLE, H","frac":0.0768},{"id":"Ramaswamy2021","n_cells":79168,"n_donors":18,"group":"blood","native":1.0,"tissue":"PBMC","disease":"H, MIS-C, Recovered MIS-C","frac":0.0435},{"id":"Reyes2020","n_cells":5521,"n_donors":30,"group":"blood","native":1.0,"tissue":"PBMC","disease":"H, sepsis","frac":0.003},{"id":"SCGT00","n_cells":78653,"n_donors":184,"group":"blood","native":1.0,"tissue":"PBMC","disease":"RA, PS, PSA, SLE","frac":0.0432},{"id":"SCGT00val","n_cells":46737,"n_donors":32,"group":"blood","native":1.0,"tissue":"PBMC","disease":"RA","frac":0.0257},{"id":"SCGT01","n_cells":11843,"n_donors":7,"group":"blood","native":1.0,"tissue":"PBMC","disease":"H","frac":0.0065},{"id":"SCGT02","n_cells":73548,"n_donors":32,"group":"blood","native":1.0,"tissue":"PBMC","disease":"COPD, asthma, H","frac":0.0404},{"id":"SCGT03","n_cells":13697,"n_donors":6,"group":"blood","native":1.0,"tissue":"PBMC","disease":"BC","frac":0.0075},{"id":"SCGT04","n_cells":30590,"n_donors":8,"group":"blood","native":1.0,"tissue":"PBMC","disease":"cirrhosis","frac":0.0168},{"id":"SCGT05","n_cells":23734,"n_donors":14,"group":"blood","native":1.0,"tissue":"PBMC","disease":"CRC","frac":0.013},{"id":"SCGT06","n_cells":21474,"n_donors":8,"group":"blood","native":1.0,"tissue":"PBMC","disease":"COVID, H","frac":0.0118},{"id":"Savage2021","n_cells":23395,"n_donors":8,"group":"blood","native":1.0,"tissue":"PBMC","disease":"H, SLE","frac":0.0129},{"id":"Sonigra2022","n_cells":25152,"n_donors":4,"group":"blood","native":1.0,"tissue":"PBMC","disease":"RA","frac":0.0138},{"id":"Terekhova2023","n_cells":161952,"n_donors":166,"group":"blood","native":1.0,"tissue":"PBMC","disease":"H","frac":0.089},{"id":"Wang2020","n_cells":11234,"n_donors":7,"group":"blood","native":1.0,"tissue":"PBMC","disease":"HIV, H","frac":0.0062},{"id":"Zhang2023","n_cells":42120,"n_donors":18,"group":"blood","native":1.0,"tissue":"PBMC","disease":"HBV, H","frac":0.0231},{"id":"cart","n_cells":101216,"n_donors":88,"group":"invitro","native":0.0,"tissue":"PBMC","disease":"ALL, H","frac":0.0556},{"id":"ucl-sanger-covid_pbmc","n_cells":161653,"n_donors":75,"group":"blood","native":1.0,"tissue":"PBMC","disease":"H, COVID","frac":0.0888},{"id":"yoshida_2021","n_cells":6043,"n_donors":51,"group":"tissue","native":1.0,"tissue":"nose, trachea, bronchi","disease":"H, COVID","frac":0.0033}],"edges":[{"m":"M001","s":"10x_PBMC_5pv2","share":0.0052,"enr":1.97},{"m":"M001","s":"COMBAT2022","share":0.1741,"enr":1.85},{"m":"M001","s":"GSE156728","share":0.0162,"enr":0.36},{"m":"M001","s":"GSE162097","share":0.0124,"enr":0.97},{"m":"M001","s":"GSE182536","share":0.013,"enr":1.47},{"m":"M001","s":"GSE205589","share":0.0225,"enr":1.39},{"m":"M001","s":"GSE211644","share":0.0065,"enr":0.27},{"m":"M001","s":"GSE212217","share":0.0418,"enr":1.29},{"m":"M001","s":"Kim2022","share":0.0138,"enr":0.61},{"m":"M001","s":"Luoma2020","share":0.0165,"enr":0.47},{"m":"M001","s":"Perez2022","share":0.0853,"enr":1.11},{"m":"M001","s":"Ramaswamy2021","share":0.0687,"enr":1.58},{"m":"M001","s":"SCGT00","share":0.019,"enr":0.44},{"m":"M001","s":"SCGT00val","share":0.0108,"enr":0.42},{"m":"M001","s":"SCGT01","share":0.0056,"enr":0.85},{"m":"M001","s":"SCGT02","share":0.045,"enr":1.11},{"m":"M001","s":"SCGT03","share":0.0112,"enr":1.49},{"m":"M001","s":"SCGT04","share":0.0151,"enr":0.9},{"m":"M001","s":"SCGT05","share":0.0186,"enr":1.42},{"m":"M001","s":"SCGT06","share":0.0135,"enr":1.14},{"m":"M001","s":"Savage2021","share":0.0164,"enr":1.27},{"m":"M001","s":"Sonigra2022","share":0.0146,"enr":1.06},{"m":"M001","s":"Terekhova2023","share":0.1446,"enr":1.62},{"m":"M001","s":"Zhang2023","share":0.0282,"enr":1.22},{"m":"M001","s":"cart","share":0.0142,"enr":0.26},{"m":"M001","s":"ucl-sanger-covid_pbmc","share":0.1186,"enr":1.34},{"m":"M002","s":"CD_merad","share":0.0162,"enr":1.3},{"m":"M002","s":"COMBAT2022","share":0.023,"enr":0.24},{"m":"M002","s":"GSE145370","share":0.0106,"enr":0.43},{"m":"M002","s":"GSE156728","share":0.0107,"enr":0.24},{"m":"M002","s":"GSE182536","share":0.0076,"enr":0.86},{"m":"M002","s":"GSE205589","share":0.0125,"enr":0.77},{"m":"M002","s":"GSE211644","share":0.0103,"enr":0.42},{"m":"M002","s":"GSE212217","share":0.0201,"enr":0.62},{"m":"M002","s":"Jiang2020","share":0.0074,"enr":1.96},{"m":"M002","s":"Kim2022","share":0.0134,"enr":0.6},{"m":"M002","s":"Luoma2020","share":0.0095,"enr":0.27},{"m":"M002","s":"Perez2022","share":0.1369,"enr":1.78},{"m":"M002","s":"Ramaswamy2021","share":0.0299,"enr":0.69},{"m":"M002","s":"SCGT00","share":0.1643,"enr":3.8},{"m":"M002","s":"SCGT00val","share":0.1021,"enr":3.98},{"m":"M002","s":"SCGT01","share":0.0114,"enr":1.74},{"m":"M002","s":"SCGT02","share":0.0785,"enr":1.94},{"m":"M002","s":"SCGT03","share":0.0054,"enr":0.72},{"m":"M002","s":"SCGT04","share":0.0383,"enr":2.28},{"m":"M002","s":"SCGT05","share":0.0156,"enr":1.19},{"m":"M002","s":"SCGT06","share":0.0243,"enr":2.06},{"m":"M002","s":"Savage2021","share":0.0212,"enr":1.65},{"m":"M002","s":"Sonigra2022","share":0.0102,"enr":0.74},{"m":"M002","s":"Terekhova2023","share":0.0628,"enr":0.71},{"m":"M002","s":"Wang2020","share":0.015,"enr":2.42},{"m":"M002","s":"Zhang2023","share":0.0121,"enr":0.52},{"m":"M002","s":"cart","share":0.0194,"enr":0.35},{"m":"M002","s":"ucl-sanger-covid_pbmc","share":0.0646,"enr":0.73},{"m":"M003","s":"COMBAT2022","share":0.1226,"enr":1.3},{"m":"M003","s":"GSE121636","share":0.0091,"enr":1.65},{"m":"M003","s":"GSE123813_bcc","share":0.0083,"enr":0.74},{"m":"M003","s":"GSE123813_scc","share":0.0073,"enr":0.84},{"m":"M003","s":"GSE145370","share":0.0207,"enr":0.85},{"m":"M003","s":"GSE156728","share":0.0617,"enr":1.39},{"m":"M003","s":"GSE162097","share":0.0251,"enr":1.97},{"m":"M003","s":"GSE166796","share":0.0053,"enr":0.88},{"m":"M003","s":"GSE185344","share":0.0051,"enr":0.66},{"m":"M003","s":"GSE198339","share":0.0078,"enr":2.44},{"m":"M003","s":"GSE205589","share":0.0154,"enr":0.95},{"m":"M003","s":"GSE211644","share":0.0503,"enr":2.07},{"m":"M003","s":"GSE212217","share":0.0584,"enr":1.8},{"m":"M003","s":"Kim2022","share":0.0595,"enr":2.65},{"m":"M003","s":"Luoma2020","share":0.0171,"enr":0.49},{"m":"M003","s":"Perez2022","share":0.0857,"enr":1.12},{"m":"M003","s":"Ramaswamy2021","share":0.0382,"enr":0.88},{"m":"M003","s":"Reyes2020","share":0.0093,"enr":3.08},{"m":"M003","s":"SCGT00","share":0.014,"enr":0.32},{"m":"M003","s":"SCGT00val","share":0.0074,"enr":0.29},{"m":"M003","s":"SCGT01","share":0.0121,"enr":1.86},{"m":"M003","s":"SCGT02","share":0.0302,"enr":0.75},{"m":"M003","s":"SCGT03","share":0.01,"enr":1.33},{"m":"M003","s":"SCGT04","share":0.0126,"enr":0.75},{"m":"M003","s":"SCGT05","share":0.0104,"enr":0.8},{"m":"M003","s":"SCGT06","share":0.0063,"enr":0.53},{"m":"M003","s":"Savage2021","share":0.0054,"enr":0.42},{"m":"M003","s":"Sonigra2022","share":0.0112,"enr":0.81},{"m":"M003","s":"Terekhova2023","share":0.0748,"enr":0.84},{"m":"M003","s":"Wang2020","share":0.0082,"enr":1.32},{"m":"M003","s":"Zhang2023","share":0.036,"enr":1.56},{"m":"M003","s":"cart","share":0.0137,"enr":0.25},{"m":"M003","s":"ucl-sanger-covid_pbmc","share":0.1084,"enr":1.22},{"m":"M004","s":"COMBAT2022","share":0.0303,"enr":0.32},{"m":"M004","s":"GSE123813_bcc","share":0.0123,"enr":1.09},{"m":"M004","s":"GSE123813_scc","share":0.0088,"enr":1.02},{"m":"M004","s":"GSE145370","share":0.0122,"enr":0.5},{"m":"M004","s":"GSE156728","share":0.0216,"enr":0.49},{"m":"M004","s":"GSE162097","share":0.0214,"enr":1.68},{"m":"M004","s":"GSE205589","share":0.0247,"enr":1.53},{"m":"M004","s":"GSE211644","share":0.0252,"enr":1.04},{"m":"M004","s":"GSE212217","share":0.0304,"enr":0.94},{"m":"M004","s":"Kim2022","share":0.0125,"enr":0.56},{"m":"M004","s":"Luoma2020","share":0.0196,"enr":0.56},{"m":"M004","s":"Perez2022","share":0.0647,"enr":0.84},{"m":"M004","s":"Ramaswamy2021","share":0.0192,"enr":0.44},{"m":"M004","s":"SCGT00","share":0.0174,"enr":0.4},{"m":"M004","s":"SCGT00val","share":0.0105,"enr":0.41},{"m":"M004","s":"SCGT01","share":0.0117,"enr":1.8},{"m":"M004","s":"SCGT02","share":0.0759,"enr":1.88},{"m":"M004","s":"SCGT03","share":0.0083,"enr":1.1},{"m":"M004","s":"SCGT04","share":0.023,"enr":1.37},{"m":"M004","s":"SCGT05","share":0.0094,"enr":0.72},{"m":"M004","s":"SCGT06","share":0.023,"enr":1.95},{"m":"M004","s":"Savage2021","share":0.0298,"enr":2.32},{"m":"M004","s":"Terekhova2023","share":0.0732,"enr":0.82},{"m":"M004","s":"Wang2020","share":0.0075,"enr":1.22},{"m":"M004","s":"Zhang2023","share":0.0115,"enr":0.5},{"m":"M004","s":"cart","share":0.2973,"enr":5.35},{"m":"M004","s":"ucl-sanger-covid_pbmc","share":0.0509,"enr":0.57},{"m":"M005","s":"Agne_Celiac_ds2","share":0.0054,"enr":1.02},{"m":"M005","s":"Agne_UC_CD8","share":0.0101,"enr":1.48},{"m":"M005","s":"CD_merad","share":0.0501,"enr":4.02},{"m":"M005","s":"COMBAT2022","share":0.0447,"enr":0.48},{"m":"M005","s":"GSE121636","share":0.0072,"enr":1.31},{"m":"M005","s":"GSE123813_bcc","share":0.0071,"enr":0.63},{"m":"M005","s":"GSE145370","share":0.0354,"enr":1.45},{"m":"M005","s":"GSE156728","share":0.0697,"enr":1.57},{"m":"M005","s":"GSE166796","share":0.0075,"enr":1.24},{"m":"M005","s":"GSE182536","share":0.0193,"enr":2.17},{"m":"M005","s":"GSE185344","share":0.0102,"enr":1.31},{"m":"M005","s":"GSE205589","share":0.0144,"enr":0.89},{"m":"M005","s":"GSE211644","share":0.0543,"enr":2.23},{"m":"M005","s":"GSE212217","share":0.0387,"enr":1.19},{"m":"M005","s":"Kim2022","share":0.029,"enr":1.29},{"m":"M005","s":"Lee2022","share":0.0166,"enr":2.42},{"m":"M005","s":"Luoma2020","share":0.1491,"enr":4.25},{"m":"M005","s":"Perez2022","share":0.0547,"enr":0.71},{"m":"M005","s":"Ramaswamy2021","share":0.0337,"enr":0.77},{"m":"M005","s":"SCGT00","share":0.0138,"enr":0.32},{"m":"M005","s":"SCGT00val","share":0.0051,"enr":0.2},{"m":"M005","s":"SCGT02","share":0.0116,"enr":0.29},{"m":"M005","s":"SCGT04","share":0.0087,"enr":0.52},{"m":"M005","s":"SCGT05","share":0.0076,"enr":0.58},{"m":"M005","s":"Sonigra2022","share":0.0107,"enr":0.78},{"m":"M005","s":"Terekhova2023","share":0.0996,"enr":1.12},{"m":"M005","s":"Zhang2023","share":0.0204,"enr":0.88},{"m":"M005","s":"cart","share":0.0187,"enr":0.34},{"m":"M005","s":"ucl-sanger-covid_pbmc","share":0.0965,"enr":1.09},{"m":"M006","s":"Agne_Celiac_ds1","share":0.0091,"enr":3.89},{"m":"M006","s":"Agne_Celiac_ds2","share":0.0234,"enr":4.38},{"m":"M006","s":"Agne_UC_CD8","share":0.036,"enr":5.26},{"m":"M006","s":"Agne_developmental","share":0.0085,"enr":1.08},{"m":"M006","s":"CD_merad","share":0.0259,"enr":2.08},{"m":"M006","s":"COMBAT2022","share":0.0387,"enr":0.41},{"m":"M006","s":"GSE121636","share":0.0079,"enr":1.43},{"m":"M006","s":"GSE123813_bcc","share":0.0473,"enr":4.2},{"m":"M006","s":"GSE123813_scc","share":0.0326,"enr":3.76},{"m":"M006","s":"GSE145370","share":0.045,"enr":1.84},{"m":"M006","s":"GSE156728","share":0.1511,"enr":3.4},{"m":"M006","s":"GSE162097","share":0.0142,"enr":1.11},{"m":"M006","s":"GSE166796","share":0.0231,"enr":3.81},{"m":"M006","s":"GSE185344","share":0.0237,"enr":3.06},{"m":"M006","s":"GSE211644","share":0.0207,"enr":0.85},{"m":"M006","s":"GSE212217","share":0.0097,"enr":0.3},{"m":"M006","s":"GSE212797","share":0.0138,"enr":4.03},{"m":"M006","s":"Jiang2020","share":0.0053,"enr":1.41},{"m":"M006","s":"Kim2022","share":0.0174,"enr":0.78},{"m":"M006","s":"Lee2022","share":0.0292,"enr":4.26},{"m":"M006","s":"Luoma2020","share":0.0236,"enr":0.67},{"m":"M006","s":"Perez2022","share":0.0172,"enr":0.22},{"m":"M006","s":"Ramaswamy2021","share":0.0609,"enr":1.4},{"m":"M006","s":"SCGT00","share":0.0441,"enr":1.02},{"m":"M006","s":"SCGT00val","share":0.0288,"enr":1.12},{"m":"M006","s":"SCGT04","share":0.0084,"enr":0.5},{"m":"M006","s":"SCGT05","share":0.0111,"enr":0.85},{"m":"M006","s":"Sonigra2022","share":0.0589,"enr":4.26},{"m":"M006","s":"Terekhova2023","share":0.0376,"enr":0.42},{"m":"M006","s":"Zhang2023","share":0.0408,"enr":1.76},{"m":"M006","s":"cart","share":0.0064,"enr":0.11},{"m":"M006","s":"ucl-sanger-covid_pbmc","share":0.0515,"enr":0.58},{"m":"M007","s":"Agne_Celiac_ds1","share":0.0254,"enr":10.81},{"m":"M007","s":"Agne_Celiac_ds2","share":0.0411,"enr":7.7},{"m":"M007","s":"Agne_UC_CD8","share":0.0345,"enr":5.05},{"m":"M007","s":"Agne_developmental","share":0.0054,"enr":0.68},{"m":"M007","s":"CD_merad","share":0.0191,"enr":1.53},{"m":"M007","s":"COMBAT2022","share":0.046,"enr":0.49},{"m":"M007","s":"GSE121636","share":0.0075,"enr":1.36},{"m":"M007","s":"GSE123813_bcc","share":0.0167,"enr":1.48},{"m":"M007","s":"GSE123813_scc","share":0.0215,"enr":2.48},{"m":"M007","s":"GSE145370","share":0.0866,"enr":3.54},{"m":"M007","s":"GSE156728","share":0.0941,"enr":2.12},{"m":"M007","s":"GSE162097","share":0.0259,"enr":2.03},{"m":"M007","s":"GSE185344","share":0.0164,"enr":2.12},{"m":"M007","s":"GSE205589","share":0.0068,"enr":0.42},{"m":"M007","s":"GSE211644","share":0.036,"enr":1.48},{"m":"M007","s":"GSE212217","share":0.0136,"enr":0.42},{"m":"M007","s":"GSE212797","share":0.0117,"enr":3.42},{"m":"M007","s":"Kim2022","share":0.0207,"enr":0.92},{"m":"M007","s":"Lee2022","share":0.0097,"enr":1.42},{"m":"M007","s":"Luoma2020","share":0.1654,"enr":4.71},{"m":"M007","s":"Perez2022","share":0.0237,"enr":0.31},{"m":"M007","s":"Ramaswamy2021","share":0.026,"enr":0.6},{"m":"M007","s":"SCGT00","share":0.0082,"enr":0.19},{"m":"M007","s":"SCGT00val","share":0.0055,"enr":0.21},{"m":"M007","s":"SCGT02","share":0.0115,"enr":0.28},{"m":"M007","s":"SCGT03","share":0.0052,"enr":0.69},{"m":"M007","s":"SCGT04","share":0.0052,"enr":0.31},{"m":"M007","s":"SCGT05","share":0.0061,"enr":0.47},{"m":"M007","s":"Terekhova2023","share":0.0278,"enr":0.31},{"m":"M007","s":"Zhang2023","share":0.026,"enr":1.12},{"m":"M007","s":"cart","share":0.0362,"enr":0.65},{"m":"M007","s":"ucl-sanger-covid_pbmc","share":0.063,"enr":0.71},{"m":"M007","s":"yoshida_2021","share":0.0187,"enr":5.64},{"m":"M008","s":"Agne_UC_CD8","share":0.0074,"enr":1.09},{"m":"M008","s":"Agne_developmental","share":0.0085,"enr":1.07},{"m":"M008","s":"CD_merad","share":0.019,"enr":1.52},{"m":"M008","s":"COMBAT2022","share":0.0614,"enr":0.65},{"m":"M008","s":"GSE121636","share":0.0127,"enr":2.29},{"m":"M008","s":"GSE123813_bcc","share":0.0715,"enr":6.35},{"m":"M008","s":"GSE123813_scc","share":0.0627,"enr":7.22},{"m":"M008","s":"GSE145370","share":0.1088,"enr":4.45},{"m":"M008","s":"GSE156728","share":0.1352,"enr":3.04},{"m":"M008","s":"GSE162097","share":0.0064,"enr":0.5},{"m":"M008","s":"GSE166796","share":0.0193,"enr":3.19},{"m":"M008","s":"GSE182536","share":0.0096,"enr":1.08},{"m":"M008","s":"GSE185344","share":0.0121,"enr":1.56},{"m":"M008","s":"GSE205589","share":0.007,"enr":0.43},{"m":"M008","s":"GSE211644","share":0.0364,"enr":1.49},{"m":"M008","s":"GSE212217","share":0.0197,"enr":0.61},{"m":"M008","s":"GSE212797","share":0.0078,"enr":2.3},{"m":"M008","s":"Kim2022","share":0.0368,"enr":1.64},{"m":"M008","s":"Lee2022","share":0.0061,"enr":0.89},{"m":"M008","s":"Luoma2020","share":0.0591,"enr":1.69},{"m":"M008","s":"Perez2022","share":0.0289,"enr":0.38},{"m":"M008","s":"Ramaswamy2021","share":0.0301,"enr":0.69},{"m":"M008","s":"SCGT00","share":0.0207,"enr":0.48},{"m":"M008","s":"SCGT00val","share":0.0114,"enr":0.44},{"m":"M008","s":"SCGT02","share":0.01,"enr":0.25},{"m":"M008","s":"SCGT04","share":0.0098,"enr":0.58},{"m":"M008","s":"SCGT05","share":0.0123,"enr":0.95},{"m":"M008","s":"Terekhova2023","share":0.0331,"enr":0.37},{"m":"M008","s":"Zhang2023","share":0.0149,"enr":0.64},{"m":"M008","s":"cart","share":0.0418,"enr":0.75},{"m":"M008","s":"ucl-sanger-covid_pbmc","share":0.0321,"enr":0.36},{"m":"M008","s":"yoshida_2021","share":0.0071,"enr":2.14},{"m":"M009","s":"Agne_CD","share":0.007,"enr":3.68},{"m":"M009","s":"Agne_Celiac_ds2","share":0.0061,"enr":1.15},{"m":"M009","s":"Agne_UC_CD8","share":0.0106,"enr":1.55},{"m":"M009","s":"Agne_developmental","share":0.1139,"enr":14.43},{"m":"M009","s":"Agne_polyp","share":0.0659,"enr":19.81},{"m":"M009","s":"CD_merad","share":0.0293,"enr":2.35},{"m":"M009","s":"COMBAT2022","share":0.0436,"enr":0.46},{"m":"M009","s":"GSE123813_bcc","share":0.0133,"enr":1.18},{"m":"M009","s":"GSE123813_scc","share":0.005,"enr":0.58},{"m":"M009","s":"GSE145370","share":0.0332,"enr":1.36},{"m":"M009","s":"GSE156728","share":0.0456,"enr":1.03},{"m":"M009","s":"GSE162097","share":0.0073,"enr":0.57},{"m":"M009","s":"GSE166796","share":0.0086,"enr":1.43},{"m":"M009","s":"GSE182536","share":0.0085,"enr":0.96},{"m":"M009","s":"GSE185344","share":0.0095,"enr":1.23},{"m":"M009","s":"GSE205589","share":0.0326,"enr":2.01},{"m":"M009","s":"GSE211644","share":0.0168,"enr":0.69},{"m":"M009","s":"GSE212217","share":0.0382,"enr":1.18},{"m":"M009","s":"Kim2022","share":0.0185,"enr":0.83},{"m":"M009","s":"Lee2022","share":0.0061,"enr":0.89},{"m":"M009","s":"Luoma2020","share":0.0269,"enr":0.77},{"m":"M009","s":"Perez2022","share":0.0309,"enr":0.4},{"m":"M009","s":"Ramaswamy2021","share":0.0169,"enr":0.39},{"m":"M009","s":"SCGT00","share":0.0348,"enr":0.81},{"m":"M009","s":"SCGT00val","share":0.024,"enr":0.94},{"m":"M009","s":"SCGT01","share":0.0068,"enr":1.05},{"m":"M009","s":"SCGT02","share":0.0499,"enr":1.24},{"m":"M009","s":"SCGT03","share":0.0117,"enr":1.56},{"m":"M009","s":"SCGT04","share":0.02,"enr":1.19},{"m":"M009","s":"SCGT05","share":0.0119,"enr":0.91},{"m":"M009","s":"SCGT06","share":0.015,"enr":1.27},{"m":"M009","s":"Savage2021","share":0.0142,"enr":1.1},{"m":"M009","s":"Terekhova2023","share":0.0697,"enr":0.78},{"m":"M009","s":"Wang2020","share":0.0064,"enr":1.04},{"m":"M009","s":"Zhang2023","share":0.0143,"enr":0.62},{"m":"M009","s":"cart","share":0.0403,"enr":0.72},{"m":"M009","s":"ucl-sanger-covid_pbmc","share":0.0638,"enr":0.72},{"m":"M010","s":"Agne_Celiac_ds2","share":0.0053,"enr":0.99},{"m":"M010","s":"Agne_UC_CD8","share":0.0075,"enr":1.1},{"m":"M010","s":"CD_merad","share":0.0089,"enr":0.71},{"m":"M010","s":"COMBAT2022","share":0.0697,"enr":0.74},{"m":"M010","s":"GSE123813_bcc","share":0.0098,"enr":0.87},{"m":"M010","s":"GSE123813_scc","share":0.0113,"enr":1.3},{"m":"M010","s":"GSE145370","share":0.0233,"enr":0.95},{"m":"M010","s":"GSE156728","share":0.0273,"enr":0.61},{"m":"M010","s":"GSE162097","share":0.0051,"enr":0.4},{"m":"M010","s":"GSE166796","share":0.0053,"enr":0.88},{"m":"M010","s":"GSE185344","share":0.0063,"enr":0.82},{"m":"M010","s":"GSE205589","share":0.0067,"enr":0.41},{"m":"M010","s":"GSE211644","share":0.0436,"enr":1.79},{"m":"M010","s":"GSE212217","share":0.0108,"enr":0.33},{"m":"M010","s":"Kim2022","share":0.0113,"enr":0.5},{"m":"M010","s":"Lee2022","share":0.0058,"enr":0.84},{"m":"M010","s":"Luoma2020","share":0.0216,"enr":0.62},{"m":"M010","s":"Perez2022","share":0.0547,"enr":0.71},{"m":"M010","s":"Ramaswamy2021","share":0.0184,"enr":0.42},{"m":"M010","s":"SCGT00","share":0.0307,"enr":0.71},{"m":"M010","s":"SCGT00val","share":0.0158,"enr":0.62},{"m":"M010","s":"SCGT02","share":0.0216,"enr":0.54},{"m":"M010","s":"SCGT04","share":0.0105,"enr":0.63},{"m":"M010","s":"SCGT06","share":0.005,"enr":0.42},{"m":"M010","s":"Sonigra2022","share":0.0079,"enr":0.57},{"m":"M010","s":"Terekhova2023","share":0.0389,"enr":0.44},{"m":"M010","s":"Zhang2023","share":0.0132,"enr":0.57},{"m":"M010","s":"cart","share":0.4135,"enr":7.44},{"m":"M010","s":"ucl-sanger-covid_pbmc","share":0.041,"enr":0.46},{"m":"M011","s":"Agne_CD","share":0.0057,"enr":2.99},{"m":"M011","s":"Agne_developmental","share":0.1193,"enr":15.11},{"m":"M011","s":"Agne_polyp","share":0.0271,"enr":8.15},{"m":"M011","s":"CD_merad","share":0.0064,"enr":0.52},{"m":"M011","s":"COMBAT2022","share":0.0318,"enr":0.34},{"m":"M011","s":"GSE123813_bcc","share":0.0081,"enr":0.72},{"m":"M011","s":"GSE145370","share":0.014,"enr":0.57},{"m":"M011","s":"GSE156728","share":0.0294,"enr":0.66},{"m":"M011","s":"GSE166796","share":0.0065,"enr":1.08},{"m":"M011","s":"GSE182536","share":0.0089,"enr":1.0},{"m":"M011","s":"GSE185344","share":0.006,"enr":0.78},{"m":"M011","s":"GSE205589","share":0.0233,"enr":1.44},{"m":"M011","s":"GSE211644","share":0.0077,"enr":0.32},{"m":"M011","s":"GSE212217","share":0.0292,"enr":0.9},{"m":"M011","s":"Kim2022","share":0.0117,"enr":0.52},{"m":"M011","s":"Luoma2020","share":0.0224,"enr":0.64},{"m":"M011","s":"Perez2022","share":0.0373,"enr":0.49},{"m":"M011","s":"Ramaswamy2021","share":0.0578,"enr":1.33},{"m":"M011","s":"SCGT00","share":0.0476,"enr":1.1},{"m":"M011","s":"SCGT00val","share":0.0242,"enr":0.94},{"m":"M011","s":"SCGT02","share":0.0321,"enr":0.79},{"m":"M011","s":"SCGT03","share":0.008,"enr":1.06},{"m":"M011","s":"SCGT04","share":0.0101,"enr":0.6},{"m":"M011","s":"SCGT05","share":0.0146,"enr":1.12},{"m":"M011","s":"SCGT06","share":0.0153,"enr":1.3},{"m":"M011","s":"Savage2021","share":0.0143,"enr":1.11},{"m":"M011","s":"Terekhova2023","share":0.1092,"enr":1.23},{"m":"M011","s":"Wang2020","share":0.0087,"enr":1.4},{"m":"M011","s":"Zhang2023","share":0.0225,"enr":0.97},{"m":"M011","s":"cart","share":0.0335,"enr":0.6},{"m":"M011","s":"ucl-sanger-covid_pbmc","share":0.1649,"enr":1.86},{"m":"M012","s":"Agne_CD","share":0.0072,"enr":3.8},{"m":"M012","s":"Agne_Celiac_ds2","share":0.0317,"enr":5.93},{"m":"M012","s":"Agne_UC_CD8","share":0.0202,"enr":2.96},{"m":"M012","s":"CD_merad","share":0.016,"enr":1.28},{"m":"M012","s":"COMBAT2022","share":0.0393,"enr":0.42},{"m":"M012","s":"GSE121636","share":0.0134,"enr":2.41},{"m":"M012","s":"GSE123813_bcc","share":0.0224,"enr":1.99},{"m":"M012","s":"GSE123813_scc","share":0.0162,"enr":1.87},{"m":"M012","s":"GSE145370","share":0.0693,"enr":2.84},{"m":"M012","s":"GSE156728","share":0.1075,"enr":2.42},{"m":"M012","s":"GSE166796","share":0.013,"enr":2.15},{"m":"M012","s":"GSE182536","share":0.0071,"enr":0.8},{"m":"M012","s":"GSE185344","share":0.0892,"enr":11.53},{"m":"M012","s":"GSE211644","share":0.0126,"enr":0.52},{"m":"M012","s":"GSE212217","share":0.0058,"enr":0.18},{"m":"M012","s":"GSE212797","share":0.0103,"enr":3.03},{"m":"M012","s":"Kim2022","share":0.0148,"enr":0.66},{"m":"M012","s":"Lee2022","share":0.0669,"enr":9.75},{"m":"M012","s":"Luoma2020","share":0.041,"enr":1.17},{"m":"M012","s":"Perez2022","share":0.0334,"enr":0.43},{"m":"M012","s":"Ramaswamy2021","share":0.0222,"enr":0.51},{"m":"M012","s":"SCGT00","share":0.0331,"enr":0.77},{"m":"M012","s":"SCGT00val","share":0.0139,"enr":0.54},{"m":"M012","s":"SCGT02","share":0.0085,"enr":0.21},{"m":"M012","s":"Sonigra2022","share":0.0486,"enr":3.52},{"m":"M012","s":"Terekhova2023","share":0.0685,"enr":0.77},{"m":"M012","s":"Zhang2023","share":0.0138,"enr":0.6},{"m":"M012","s":"cart","share":0.0075,"enr":0.13},{"m":"M012","s":"ucl-sanger-covid_pbmc","share":0.1111,"enr":1.25},{"m":"M013","s":"COMBAT2022","share":0.214,"enr":2.27},{"m":"M013","s":"GSE123813_bcc","share":0.0087,"enr":0.77},{"m":"M013","s":"GSE123813_scc","share":0.0094,"enr":1.08},{"m":"M013","s":"GSE145370","share":0.0764,"enr":3.12},{"m":"M013","s":"GSE156728","share":0.0498,"enr":1.12},{"m":"M013","s":"GSE162097","share":0.0341,"enr":2.67},{"m":"M013","s":"GSE182536","share":0.0108,"enr":1.21},{"m":"M013","s":"GSE205589","share":0.007,"enr":0.43},{"m":"M013","s":"GSE211644","share":0.0124,"enr":0.51},{"m":"M013","s":"GSE212217","share":0.0192,"enr":0.59},{"m":"M013","s":"GSE212797","share":0.0066,"enr":1.94},{"m":"M013","s":"Kim2022","share":0.0527,"enr":2.35},{"m":"M013","s":"Luoma2020","share":0.0361,"enr":1.03},{"m":"M013","s":"Mistry2019","share":0.0098,"enr":3.4},{"m":"M013","s":"Perez2022","share":0.0929,"enr":1.21},{"m":"M013","s":"Ramaswamy2021","share":0.022,"enr":0.51},{"m":"M013","s":"SCGT00","share":0.0236,"enr":0.55},{"m":"M013","s":"SCGT00val","share":0.0075,"enr":0.29},{"m":"M013","s":"SCGT02","share":0.0164,"enr":0.41},{"m":"M013","s":"SCGT03","share":0.0095,"enr":1.27},{"m":"M013","s":"SCGT04","share":0.0088,"enr":0.53},{"m":"M013","s":"SCGT05","share":0.0104,"enr":0.8},{"m":"M013","s":"SCGT06","share":0.0053,"enr":0.45},{"m":"M013","s":"Savage2021","share":0.0159,"enr":1.23},{"m":"M013","s":"Terekhova2023","share":0.0298,"enr":0.34},{"m":"M013","s":"Wang2020","share":0.0075,"enr":1.21},{"m":"M013","s":"Zhang2023","share":0.0137,"enr":0.59},{"m":"M013","s":"cart","share":0.0282,"enr":0.51},{"m":"M013","s":"ucl-sanger-covid_pbmc","share":0.1078,"enr":1.21},{"m":"M013","s":"yoshida_2021","share":0.0105,"enr":3.16},{"m":"M014","s":"Agne_Celiac_ds2","share":0.0057,"enr":1.06},{"m":"M014","s":"CD_merad","share":0.0068,"enr":0.54},{"m":"M014","s":"COMBAT2022","share":0.104,"enr":1.11},{"m":"M014","s":"GSE121636","share":0.0073,"enr":1.31},{"m":"M014","s":"GSE123813_bcc","share":0.0063,"enr":0.56},{"m":"M014","s":"GSE123813_scc","share":0.0099,"enr":1.14},{"m":"M014","s":"GSE145370","share":0.0461,"enr":1.89},{"m":"M014","s":"GSE156728","share":0.0431,"enr":0.97},{"m":"M014","s":"GSE162097","share":0.0068,"enr":0.54},{"m":"M014","s":"GSE166796","share":0.008,"enr":1.33},{"m":"M014","s":"GSE182536","share":0.0073,"enr":0.82},{"m":"M014","s":"GSE185344","share":0.0056,"enr":0.72},{"m":"M014","s":"GSE211644","share":0.1081,"enr":4.44},{"m":"M014","s":"GSE212217","share":0.0166,"enr":0.51},{"m":"M014","s":"GSE212797","share":0.006,"enr":1.75},{"m":"M014","s":"Kim2022","share":0.0366,"enr":1.63},{"m":"M014","s":"Luoma2020","share":0.032,"enr":0.91},{"m":"M014","s":"Perez2022","share":0.1036,"enr":1.35},{"m":"M014","s":"Ramaswamy2021","share":0.0265,"enr":0.61},{"m":"M014","s":"SCGT00","share":0.0307,"enr":0.71},{"m":"M014","s":"SCGT00val","share":0.0168,"enr":0.66},{"m":"M014","s":"SCGT02","share":0.0091,"enr":0.23},{"m":"M014","s":"SCGT04","share":0.007,"enr":0.42},{"m":"M014","s":"Sonigra2022","share":0.0243,"enr":1.76},{"m":"M014","s":"Terekhova2023","share":0.0597,"enr":0.67},{"m":"M014","s":"Zhang2023","share":0.0168,"enr":0.73},{"m":"M014","s":"cart","share":0.1501,"enr":2.7},{"m":"M014","s":"ucl-sanger-covid_pbmc","share":0.0538,"enr":0.61},{"m":"M015","s":"Agne_Celiac_ds2","share":0.0076,"enr":1.43},{"m":"M015","s":"Agne_UC_CD8","share":0.0052,"enr":0.76},{"m":"M015","s":"CD_merad","share":0.0054,"enr":0.44},{"m":"M015","s":"COMBAT2022","share":0.0619,"enr":0.66},{"m":"M015","s":"GSE123813_bcc","share":0.0087,"enr":0.77},{"m":"M015","s":"GSE123813_scc","share":0.0086,"enr":0.99},{"m":"M015","s":"GSE145370","share":0.0382,"enr":1.56},{"m":"M015","s":"GSE156728","share":0.0431,"enr":0.97},{"m":"M015","s":"GSE166796","share":0.0082,"enr":1.36},{"m":"M015","s":"GSE185344","share":0.0053,"enr":0.68},{"m":"M015","s":"GSE205589","share":0.0066,"enr":0.41},{"m":"M015","s":"GSE211644","share":0.113,"enr":4.64},{"m":"M015","s":"GSE212217","share":0.0158,"enr":0.49},{"m":"M015","s":"Kim2022","share":0.0208,"enr":0.93},{"m":"M015","s":"Luoma2020","share":0.0341,"enr":0.97},{"m":"M015","s":"Perez2022","share":0.0308,"enr":0.4},{"m":"M015","s":"Ramaswamy2021","share":0.0219,"enr":0.5},{"m":"M015","s":"SCGT00","share":0.0222,"enr":0.51},{"m":"M015","s":"SCGT00val","share":0.0115,"enr":0.45},{"m":"M015","s":"SCGT02","share":0.0074,"enr":0.18},{"m":"M015","s":"Sonigra2022","share":0.0124,"enr":0.9},{"m":"M015","s":"Terekhova2023","share":0.0511,"enr":0.57},{"m":"M015","s":"Zhang2023","share":0.0113,"enr":0.49},{"m":"M015","s":"cart","share":0.3482,"enr":6.26},{"m":"M015","s":"ucl-sanger-covid_pbmc","share":0.0505,"enr":0.57}],"n_cells":1819961,"run":"full_atlas_v1c_K15"};
+const GROUPS = ["naive", "cytotoxic", "helper", "activation", "cycling", "technical"];
+const GNAME = {naive: "Naive / memory", cytotoxic: "Cytotoxic / NK-like", helper: "Helper / regulatory", activation: "Activation / exhaustion", cycling: "Cycling", technical: "Technical"};
+const SGROUPS = [["blood", "Blood (PBMC)"], ["tissue", "Tissue"], ["tumour", "Tumour-infiltrating"], ["invitro", "In vitro or mixed"]];
+const col = g => `var(--g-${g})`;
+const pct = x => (x * 100 >= 10 ? (x * 100).toFixed(0) : (x * 100).toFixed(1)) + "%";
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const el = (t, a = {}, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+
+const mods = DATA.modules.slice().sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group) || a.id.localeCompare(b.id));
+const studies = [];
+for (const [g] of SGROUPS) studies.push(...DATA.studies.filter(s => s.group === g).sort((a, b) => b.n_cells - a.n_cells));
+const modById = Object.fromEntries(mods.map(m => [m.id, m]));
+const stById = Object.fromEntries(studies.map(s => [s.id, s]));
+let sel = null; // {type:'m'|'s', id}
+try { const h = location.hash.slice(1); if (modById[h]) sel = {type: "m", id: h}; else if (stById[h]) sel = {type: "s", id: h}; } catch (e) {}
+
+$("caveat").textContent = `Pilot run (${DATA.run}, ${DATA.n_cells.toLocaleString()} cells from ${studies.length} studies). Study sizes are those of the pilot subsample, so over-representation is relative to that sample; the full atlas will change the numbers. Shares describe where activity sits, not which study defined the programme.`;
+
+// ---------- layout ----------
+const W = 900, ROW = 19, TOP = 40;
+let y = TOP; const sy = {}; const headY = [];
+for (const [g, name] of SGROUPS) {
+  const list = studies.filter(s => s.group === g); if (!list.length) continue;
+  headY.push([name, y]); y += 20;
+  for (const s of list) { sy[s.id] = y; y += ROW; }
+  y += 10;
+}
+const H = y + 10;
+const XL = 270, XR = 610;
+
+function draw() {
+  const svg = $("net"); svg.innerHTML = "";
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const hideTech = $("hideTech").checked, minS = +$("minShare").value, enrOnly = $("enrOnly").checked;
+  const shown = mods.filter(m => !(hideTech && m.group === "technical"));
+  // programme positions: spread evenly over the study column's height, with gaps between groups
+  const gaps = new Set(); shown.forEach((m, i) => { if (i && m.group !== shown[i - 1].group) gaps.add(i); });
+  const units = shown.length - 1 + gaps.size * 0.8; const span = H - TOP - 30;
+  const py = {}; let u = 0;
+  shown.forEach((m, i) => { if (gaps.has(i)) u += 0.8; py[m.id] = TOP + 20 + (units ? u / units : 0.5) * (span - 20); u += 1; });
+
+  el("text", {x: XL, y: 20, "text-anchor": "end", class: "ghead"}, svg).textContent = "Programmes";
+  el("text", {x: XR, y: 20, class: "ghead"}, svg).textContent = "Source studies";
+  for (const [name, hy] of headY) el("text", {x: XR, y: hy + 4, class: "ghead"}, svg).textContent = name;
+
+  const gE = el("g", {}, svg);
+  const edges = DATA.edges.filter(e => py[e.m] !== undefined && e.share >= minS && (!enrOnly || e.enr >= 2));
+  edges.sort((a, b) => a.share - b.share);
+  for (const e of edges) {
+    const y1 = py[e.m], y2 = sy[e.s], m = modById[e.m];
+    const p = el("path", {d: `M${XL + 8},${y1} C${(XL + XR) / 2},${y1} ${(XL + XR) / 2},${y2} ${XR - 8},${y2}`,
+      class: "edge", stroke: col(m.group), "stroke-width": (0.8 + e.share * 26).toFixed(2), opacity: e.enr >= 2 ? 0.78 : 0.22,
+      "data-m": e.m, "data-s": e.s}, gE);
+    p.addEventListener("mousemove", ev => tip(ev, `<b>${e.m}</b> ${esc(m.label)} ← <b>${esc(e.s)}</b><br>${pct(e.share)} of the programme's usage · ${e.enr.toFixed(1)}× its size`));
+    p.addEventListener("mouseleave", () => $("tip").hidden = true);
+  }
+  // programme nodes
+  for (const m of shown) {
+    const g = el("g", {class: "node", "data-m": m.id, tabindex: 0, role: "button", "aria-label": `${m.id} ${m.label}`}, svg);
+    el("circle", {cx: XL, cy: py[m.id], r: 6.5, fill: col(m.group), stroke: "var(--surface)", "stroke-width": 2}, g);
+    if (m.in_vitro) el("circle", {cx: XL, cy: py[m.id], r: 10, fill: "none", stroke: "var(--ink2)", "stroke-width": 1.2, "stroke-dasharray": "2 2"}, g);
+    const t = el("text", {x: XL - 16, y: py[m.id] + 4, "text-anchor": "end", class: "plabel"}, g);
+    el("tspan", {class: "mid"}, t).textContent = m.id + " ";
+    el("tspan", {}, t).textContent = m.label.length > 24 ? m.label.slice(0, 23) + "…" : m.label;
+    g.addEventListener("click", () => select({type: "m", id: m.id}));
+    g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); select({type: "m", id: m.id}); } });
+  }
+  // study nodes: square size ~ cells
+  const maxC = Math.max(...studies.map(s => s.n_cells));
+  for (const s of studies) {
+    const g = el("g", {class: "node", "data-s": s.id, tabindex: 0, role: "button", "aria-label": s.id}, svg);
+    const r = 3 + 4 * Math.sqrt(s.n_cells / maxC);
+    el("rect", {x: XR - r, y: sy[s.id] - r, width: 2 * r, height: 2 * r, rx: 1.5, fill: s.group === "invitro" ? "var(--surface)" : "var(--ink2)",
+      stroke: "var(--ink2)", "stroke-width": 1.3, "stroke-dasharray": s.group === "invitro" ? "2 1.5" : "none"}, g);
+    const t = el("text", {x: XR + 14, y: sy[s.id] + 4, class: "slabel"}, g);
+    t.textContent = s.id;
+    el("tspan", {fill: "var(--muted)", "font-size": 11}, t).textContent = `  ${s.n_donors} donors`;
+    g.addEventListener("click", () => select({type: "s", id: s.id}));
+    g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); select({type: "s", id: s.id}); } });
+  }
+  applySel(); panel();
+}
+
+function tip(ev, html) {
+  const t = $("tip"); t.innerHTML = html; t.hidden = false;
+  const x = Math.min(ev.clientX + 14, innerWidth - t.offsetWidth - 8), yy = Math.min(ev.clientY + 14, innerHeight - t.offsetHeight - 8);
+  t.style.left = x + "px"; t.style.top = yy + "px";
+}
+
+function select(s) {
+  sel = (sel && s && sel.type === s.type && sel.id === s.id) ? null : s;
+  try { history.replaceState(null, "", sel ? "#" + sel.id : location.pathname + location.search); } catch (e) {}
+  applySel(); panel();
+}
+
+function applySel() {
+  const svg = $("net");
+  svg.querySelectorAll(".edge").forEach(p => {
+    const on = !sel || (sel.type === "m" ? p.dataset.m === sel.id : p.dataset.s === sel.id);
+    p.classList.toggle("dim", !on);
+  });
+  const linked = new Set();
+  if (sel) svg.querySelectorAll(".edge:not(.dim)").forEach(p => { linked.add(p.dataset.m); linked.add(p.dataset.s); });
+  svg.querySelectorAll(".node").forEach(n => {
+    const id = n.dataset.m || n.dataset.s;
+    const on = !sel || id === sel.id || linked.has(id);
+    n.style.opacity = on ? 1 : 0.28;
+    n.classList.toggle("hl", !!sel && id === sel.id);
+  });
+}
+
+function bar(v, max, color) { return `<div class="bar"><i style="width:${Math.max(2, 100 * v / max).toFixed(1)}%;background:${color}"></i></div>`; }
+
+function panel() {
+  const P = $("panel");
+  if (!sel) {
+    const list = mods.filter(m => !($("hideTech").checked && m.group === "technical")).slice().sort((a, b) => a.breadth - b.breadth);
+    const mx = Math.max(...list.map(m => m.breadth));
+    P.innerHTML = `<div class="eyebrow">Overview</div><h2>How widely each programme is sourced</h2>
+      <div style="font-size:13px;color:var(--ink2)">Effective number of studies behind each programme, narrowest first. Click a programme or study for its links.</div>
+      <div class="listhead"><span>Programme · top study</span><span>Breadth</span><span>Studies</span></div>
+      <div class="list">${list.map(m => `<div class="row" data-m="${m.id}" title="${esc(m.label)}">
+        <span class="nm"><span style="font-family:var(--mono);color:var(--muted)">${m.id}</span> ${esc(m.label)} <span style="color:var(--muted)">· ${esc(m.top_study)} ${pct(m.top_share)}</span></span>
+        ${bar(m.breadth, mx, col(m.group))}<span class="num">${m.breadth.toFixed(1)}</span></div>`).join("")}</div>
+      <div style="font-size:12px;color:var(--muted)">Dashed ring: programme over-represented in in-vitro cells (CAR-T products, expanded TILs).</div>`;
+  } else if (sel.type === "m") {
+    const m = modById[sel.id];
+    const es = DATA.edges.filter(e => e.m === m.id).sort((a, b) => b.share - a.share);
+    const mx = es.length ? es[0].share : 1;
+    P.innerHTML = `<div class="eyebrow">${m.id} · ${GNAME[m.group]}</div><h2>${esc(m.label)}</h2>
+      <div class="chips"><span class="chip ${m.status === "flagged" ? "warn" : ""}">${m.status}</span>
+        <span class="chip">split halves r = ${m.r_a} / ${m.r_b}</span>
+        ${m.in_vitro ? `<span class="chip vitro">${pct(m.in_vitro_share)} of usage in vitro</span>` : ""}</div>
+      <div class="stats"><div class="stat"><b>${m.breadth.toFixed(1)}</b><span>effective studies</span></div>
+        <div class="stat"><b>${m.n50}</b><span>studies hold half</span></div>
+        <div class="stat"><b>${pct(m.top_share)}</b><span>from top study</span></div></div>
+      <div class="genes">${m.genes.map(esc).join(" · ")}</div>
+      <div class="listhead"><span>Study</span><span>Share of usage</span><span>vs size</span></div>
+      <div class="list">${es.filter(e => e.share >= 0.01).map(e => { const s = stById[e.s];
+        return `<div class="row" data-s="${e.s}" title="${esc(s.tissue)} · ${esc(s.disease)}"><span class="nm">${esc(e.s)} <span style="color:var(--muted)">${esc(s.tissue)}</span></span>
+        ${bar(e.share, mx, col(m.group))}<span class="num" style="${e.enr >= 2 ? "color:var(--ink);font-weight:600" : ""}">${e.enr.toFixed(1)}×</span></div>`; }).join("")}</div>`;
+  } else {
+    const s = stById[sel.id];
+    const es = DATA.edges.filter(e => e.s === s.id && modById[e.m]).sort((a, b) => b.enr - a.enr);
+    const mx = Math.max(...es.map(e => e.share), 0.01);
+    const gname = Object.fromEntries(SGROUPS)[s.group];
+    P.innerHTML = `<div class="eyebrow">Study · ${gname}</div><h2>${esc(s.id)}</h2>
+      <div class="chips"><span class="chip">${esc(s.tissue)}</span><span class="chip">${esc(s.disease)}</span>
+        ${s.native < 0.95 ? `<span class="chip vitro">${pct(1 - s.native)} in-vitro cells</span>` : ""}</div>
+      <div class="stats"><div class="stat"><b>${s.n_cells.toLocaleString()}</b><span>cells</span></div>
+        <div class="stat"><b>${s.n_donors}</b><span>donors</span></div>
+        <div class="stat"><b>${pct(s.frac)}</b><span>of all cells</span></div></div>
+      <div class="listhead"><span>Programme</span><span>Share of its usage</span><span>vs size</span></div>
+      <div class="list">${es.filter(e => e.share >= 0.005).map(e => { const m = modById[e.m];
+        return `<div class="row" data-m="${e.m}" title="${esc(m.label)}"><span class="nm"><span style="font-family:var(--mono);color:var(--muted)">${e.m}</span> ${esc(m.label)}</span>
+        ${bar(e.share, mx, col(m.group))}<span class="num" style="${e.enr >= 2 ? "color:var(--ink);font-weight:600" : ""}">${e.enr.toFixed(1)}×</span></div>`; }).join("")}</div>`;
+  }
+  P.querySelectorAll(".row").forEach(r => r.addEventListener("click", () => select(r.dataset.m ? {type: "m", id: r.dataset.m} : {type: "s", id: r.dataset.s})));
+}
+
+["minShare", "enrOnly", "hideTech"].forEach(id => $(id).addEventListener("change", draw));
+$("reset").addEventListener("click", () => select(null));
+addEventListener("hashchange", () => { const h = location.hash.slice(1); sel = modById[h] ? {type: "m", id: h} : stById[h] ? {type: "s", id: h} : null; applySel(); panel(); });
+draw();
+</script>

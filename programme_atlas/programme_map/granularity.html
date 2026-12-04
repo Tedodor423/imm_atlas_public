@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Programme Map granularity</title>
+<title>T-cell programmes</title>
 <style>
 :root { --bg: #f6f7f8; --surface: #ffffff; --line: #d9dde2; --fg: #14171a; --fg-2: #4a5159; --accent: #2a78d6;
          --f-body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif; color-scheme: light; }
@@ -17,6 +17,7 @@ h1 { font-size: 16px; margin: 0; font-weight: 600; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .seg button { border: 0; background: var(--surface); color: var(--fg-2); font: inherit; font-size: 14px; padding: 6px 14px; cursor: pointer; }
 .seg button + button { border-left: 1px solid var(--line); }
+.seg button:disabled { color: var(--line); cursor: default; }
 .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
 #desc { font-size: 13px; color: var(--fg-2); }
 details { font-size: 13px; color: var(--fg-2); margin-left: auto; }
@@ -26,11 +27,15 @@ iframe { flex: 1; width: 100%; border: 0; background: var(--bg); }
 </head>
 <body>
 <header>
-  <h1>T-cell Programme Map</h1>
-  <div class="seg" role="group" aria-label="Number of programmes (K)">
-    <button type="button" data-k="15" data-src="K15/programme_map_offline.html" title="6 of 15 programmes reproduced in both study halves (40%), median half-to-half match r 0.58">K = 15</button>
-    <button type="button" data-k="20" data-src="K20/programme_map_offline.html" title="12 of 20 programmes reproduced in both study halves (60%), median half-to-half match r 0.61">K = 20</button>
-    <button type="button" data-k="25" data-src="programme_map_offline.html" title="13 of 25 programmes reproduced in both study halves (52%), median half-to-half match r 0.59" aria-pressed="true">K = 25</button>
+  <h1>T-cell programmes</h1>
+  <div class="seg" id="views" role="group" aria-label="View">
+    <button type="button" data-view="map" aria-pressed="true">Programme Map</button>
+    <button type="button" data-view="sources">Programme sources</button>
+  </div>
+  <div class="seg" id="ks" role="group" aria-label="Number of programmes (K)">
+    <button type="button" data-k="15" data-map="K15/programme_map_offline.html" data-sources="../source_network/K15/index.html" title="6 of 15 programmes reproduced in both study halves (40%), median half-to-half match r 0.58">K = 15</button>
+    <button type="button" data-k="20" data-map="K20/programme_map_offline.html" data-sources="../source_network/K20/index.html" title="12 of 20 programmes reproduced in both study halves (60%), median half-to-half match r 0.61">K = 20</button>
+    <button type="button" data-k="25" data-map="programme_map_offline.html" data-sources="../source_network/index.html" title="13 of 25 programmes reproduced in both study halves (52%), median half-to-half match r 0.59" aria-pressed="true">K = 25</button>
   </div>
   <span id="desc"></span>
   <details><summary>How K was chosen</summary>
@@ -40,25 +45,34 @@ iframe { flex: 1; width: 100%; border: 0; background: var(--bg); }
     <li><b>K = 25</b>: 13 of 25 programmes reproduced in both study halves (52%), median half-to-half match r 0.59</li>
     </ul>
     <p>The same consensus NMF solutions, finalised at different K. The auto rule takes the largest K at which at least half of
-    the programmes are found again in both study halves; the other values are shown for comparison. Every map is a
-    complete, independent run from kselect onwards, so programme IDs are not shared between the K values.</p>
+    the programmes are found again in both study halves; the other values are shown for comparison. Every K is a
+    complete, independent run from kselect onwards, so programme IDs are not shared between the K values. The Programme
+    Map shows each programme's identity and usage; Programme sources shows which studies that usage comes from.</p>
   </details>
 </header>
 <iframe id="map" src="programme_map_offline.html" title="Programme Map"></iframe>
 <script>
 (function () {
-  const buttons = Array.from(document.querySelectorAll(".seg button")), frame = document.getElementById("map"), desc = document.getElementById("desc");
-  function show(b) {
-    buttons.forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
-    if (frame.getAttribute("src") !== b.dataset.src) frame.src = b.dataset.src;
-    desc.textContent = b.title;
-    try { localStorage.setItem("programme_map_k", b.dataset.k); } catch (e) {}
-    if (location.hash !== "#k=" + b.dataset.k) history.replaceState(null, "", "#k=" + b.dataset.k);
+  const ks = Array.from(document.querySelectorAll("#ks button")), views = Array.from(document.querySelectorAll("#views button"));
+  const frame = document.getElementById("map"), desc = document.getElementById("desc");
+  const pressed = list => list.find(b => b.getAttribute("aria-pressed") === "true");
+  function show(k, view) {
+    ks.forEach(x => x.setAttribute("aria-pressed", x === k ? "true" : "false"));
+    views.forEach(x => x.setAttribute("aria-pressed", x === view ? "true" : "false"));
+    views.forEach(x => x.disabled = !k.dataset[x.dataset.view]);
+    const src = k.dataset[view.dataset.view] || k.dataset.map;
+    if (frame.getAttribute("src") !== src) frame.src = src;
+    frame.title = view.textContent;
+    desc.textContent = k.title;
+    try { localStorage.setItem("programme_map_k", k.dataset.k); localStorage.setItem("programme_map_view", view.dataset.view); } catch (e) {}
+    const hash = "#k=" + k.dataset.k + (views.length > 1 ? "&view=" + view.dataset.view : "");
+    if (location.hash !== hash) history.replaceState(null, "", hash);
   }
-  buttons.forEach(b => b.addEventListener("click", () => show(b)));
-  let k = (location.hash.match(/k=(\d+)/) || [])[1];
-  if (!k) { try { k = localStorage.getItem("programme_map_k"); } catch (e) {} }
-  show(buttons.find(b => b.dataset.k === k) || buttons.find(b => b.getAttribute("aria-pressed") === "true"));
+  ks.forEach(b => b.addEventListener("click", () => show(b, pressed(views))));
+  views.forEach(b => b.addEventListener("click", () => show(pressed(ks), b)));
+  let k = (location.hash.match(/k=(\d+)/) || [])[1], view = (location.hash.match(/view=(\w+)/) || [])[1];
+  if (!k) { try { k = localStorage.getItem("programme_map_k"); view = view || localStorage.getItem("programme_map_view"); } catch (e) {} }
+  show(ks.find(b => b.dataset.k === k) || pressed(ks), views.find(b => b.dataset.view === view) || pressed(views));
 })();
 </script>
 </body>
